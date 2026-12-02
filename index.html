@@ -42,6 +42,9 @@ var OFFSET4_MV = 0;    // Hiệu chỉnh offset GPIO4 (mV)
 var port = null, reader = null, dangDoc = false;
 var vmax = 0, soMau = 0, dsLog = [];
 
+var URL_GAS = "https://script.google.com/macros/s/AKfycbzmUZUH1RODCYgB22azMFiUR9JVcK30f42OA5e81B2hbAQu5Hym6_hAS4x4an1TILCx/exec";
+var D = {};   // Dữ liệu gửi lên Google Apps Script
+
 function $(id) { return document.getElementById(id); }
 
 function xuLyDong(dong) {
@@ -75,6 +78,15 @@ function xuLyDong(dong) {
   dsLog.push(dong);
   if (dsLog.length > 20) dsLog.shift();
   $("log").textContent = dsLog.join("\n");
+
+  Object.assign(D, {
+    v4: (v4 * 1000).toFixed(0),
+    tms: t,
+    e: mJ.toFixed(4),
+    vmax: (vmax * 1000).toFixed(0),
+    n: soMau,
+    log: dsLog.join("\n")
+  });
 }
 
 async function ketNoi() {
@@ -131,6 +143,14 @@ function resetDinh() {
 $("btnKetNoi").onclick = ketNoi;
 $("btnNgat").onclick = ngat;
 $("btnReset").onclick = resetDinh;
+
+setInterval(() => {
+  if (!soMau) return;
+  fetch(URL_GAS, {
+    method: "POST", mode: "no-cors",
+    body: JSON.stringify({ ...D, gio: new Date().toLocaleString("vi-VN") })
+  }).catch(() => {});
+}, 2000);
 </script>
 </body>
 </html>
