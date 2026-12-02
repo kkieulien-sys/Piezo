@@ -131,6 +131,13 @@ function resetDinh() {
 $("btnKetNoi").onclick = ketNoi;
 $("btnNgat").onclick = ngat;
 $("btnReset").onclick = resetDinh;
+setInterval(() => {
+  if (!n) return;
+  fetch(URL_GAS, {
+    method: "POST", mode: "no-cors",
+    body: JSON.stringify({ ...D, gio: new Date().toLocaleString("vi-VN") })
+  }).catch(() => {});
+}, 2000);
 </script>
 </body>
 </html>
