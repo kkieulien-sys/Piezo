@@ -32,18 +32,17 @@
 <pre id="log"></pre>
 
 <script>
-// Hệ số cố định (trước đây là ô nhập)
-var R1 = 1000000;      // GPIO4 - R trên (Ω)
-var R2 = 100000;       // GPIO4 - R dưới (Ω)
-var CAP_UF = 101100;   // Tổng điện dung C1+C2+C3 (µF)
-var VMIN = 0;          // Điện áp tối thiểu (V)
-var OFFSET4_MV = 0;    // Hiệu chỉnh offset GPIO4 (mV)
+var R1 = 1000000;      
+var R2 = 100000;       
+var CAP_UF = 101100;   
+var VMIN = 0;          
+var OFFSET4_MV = 0;    
 
 var port = null, reader = null, dangDoc = false;
 var vmax = 0, soMau = 0, dsLog = [];
 
 var URL_GAS = "https://script.google.com/macros/s/AKfycbzmUZUH1RODCYgB22azMFiUR9JVcK30f42OA5e81B2hbAQu5Hym6_hAS4x4an1TILCx/exec";
-var D = {};   // Dữ liệu gửi lên Google Apps Script
+var D = {};   
 
 function $(id) { return document.getElementById(id); }
 
