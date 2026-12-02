@@ -131,12 +131,20 @@ function resetDinh() {
 $("btnKetNoi").onclick = ketNoi;
 $("btnNgat").onclick = ngat;
 $("btnReset").onclick = resetDinh;
-setInterval(() => {
-  if (!n) return;
-  fetch(https://script.google.com/macros/s/AKfycbzmUZUH1RODCYgB22azMFiUR9JVcK30f42OA5e81B2hbAQu5Hym6_hAS4x4an1TILCx/exec, {
+setInterval(function () {
+  if (!soMau) return;
+  var D = {
+    t: $("tms").textContent,
+    mv: $("adc4").textContent,
+    v: $("v4").textContent,
+    mJ: $("e").textContent,
+    vmax: vmax,
+    n: soMau
+  };
+  fetch("https://script.google.com/macros/s/AKfycbzmUZUH1RODCYgB22azMFiUR9JVcK30f42OA5e81B2hbAQu5Hym6_hAS4x4an1TILCx/exec", {
     method: "POST", mode: "no-cors",
     body: JSON.stringify({ ...D, gio: new Date().toLocaleString("vi-VN") })
-  }).catch(() => {});
+  }).catch(function () {});
 }, 2000);
 </script>
 </body>
