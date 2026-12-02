@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Giam sat mach Piezo ESP32-S3</title>
+</head>
+<body>
+<h2>Giám sát mạch Piezo - ESP32-S3</h2>
+
+<p>
+  <button id="btnKetNoi">Kết nối ESP32-S3 (Serial)</button>
+  <button id="btnNgat" disabled>Ngắt kết nối</button>
+  <button id="btnReset">Reset đỉnh / số mẫu</button>
+  <span id="trangThai">Chưa kết nối</span>
+</p>
+
+<h3>Dữ liệu tức thời</h3>
+<table border="1" cellpadding="4">
+  <tr><th></th><th>GPIO4 (BUS DC+)</th></tr>
+  <tr><td>Điện áp tại chân ADC (mV)</td><td id="adc4">-</td></tr>
+  <tr><td>Điện áp thực sau phân áp (V)</td><td id="v4">-</td></tr>
+</table>
+<br>
+<table border="1" cellpadding="4">
+  <tr><td>Thời gian mạch (ms)</td><td id="tms">-</td></tr>
+  <tr><td>Năng lượng đã tích trong tụ (mJ)</td><td id="e">-</td></tr>
+  <tr><td>Điện áp BUS lớn nhất (V)</td><td id="vmax">-</td></tr>
+  <tr><td>Số mẫu nhận được</td><td id="n">0</td></tr>
+</table>
+
+<h3>Dòng dữ liệu thô (20 dòng gần nhất)</h3>
+<pre id="log"></pre>
+
+<script>
+// Hệ số cố định (trước đây là ô nhập)
+var R1 = 1000000;      // GPIO4 - R trên (Ω)
+var R2 = 100000;       // GPIO4 - R dưới (Ω)
+var CAP_UF = 101100;   // Tổng điện dung C1+C2+C3 (µF)
+var VMIN = 0;          // Điện áp tối thiểu (V)
+var OFFSET4_MV = 0;    // Hiệu chỉnh offset GPIO4 (mV)
+
+var port = null, reader = null, dangDoc = false;
+var vmax = 0, soMau = 0, dsLog = [];
+
+function $(id) { return document.getElementById(id); }
+
+function xuLyDong(dong) {
+  dong = dong.trim();
+  if (dong.indexOf("DATA,") !== 0) return;
+  var p = dong.split(",");
+  if (p.length < 3) return;
+
+  var t = p[1], mv4 = parseFloat(p[2]) - OFFSET4_MV;
+  if (isNaN(mv4)) return;
+
+  // V = V_ADC × (R trên + R dưới) / R dưới
+  var v4 = (mv4 / 1000) * (R1 + R2) / R2;
+
+  // E = ½ × C × (V² − Vmin²)
+  var C = CAP_UF * 1e-6;
+  var E = 0.5 * C * (v4 * v4 - VMIN * VMIN);
+  if (E < 0) E = 0;
+  var mJ = E * 1000;
+
+  if (v4 > vmax) vmax = v4;
+  soMau++;
+
+  $("tms").textContent = t;
+  $("adc4").textContent = mv4.toFixed(1);
+  $("v4").textContent = v4.toFixed(3);
+  $("e").textContent = mJ.toFixed(4);
+  $("vmax").textContent = vmax.toFixed(3);
+  $("n").textContent = soMau;
+
+  dsLog.push(dong);
+  if (dsLog.length > 20) dsLog.shift();
+  $("log").textContent = dsLog.join("\n");
+}
+
+async function ketNoi() {
+  if (!("serial" in navigator)) {
+    alert("Trình duyệt không hỗ trợ Web Serial. Hãy dùng Chrome hoặc Edge.");
+    return;
+  }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+  } catch (err) {
+    $("trangThai").textContent = "Lỗi: " + err.message;
+    return;
+  }
+  $("trangThai").textContent = "Đã kết nối";
+  $("btnKetNoi").disabled = true;
+  $("btnNgat").disabled = false;
+  dangDoc = true;
+
+  var dec = new TextDecoderStream();
+  port.readable.pipeTo(dec.writable).catch(function () {});
+  reader = dec.readable.getReader();
+  var bo = "";
+  try {
+    while (dangDoc) {
+      var kq = await reader.read();
+      if (kq.done) break;
+      bo += kq.value;
+      var cac = bo.split("\n");
+      bo = cac.pop();
+      for (var i = 0; i < cac.length; i++) xuLyDong(cac[i]);
+    }
+  } catch (err) {
+    $("trangThai").textContent = "Mất kết nối: " + err.message;
+  }
+}
+
+async function ngat() {
+  dangDoc = false;
+  try { if (reader) await reader.cancel(); } catch (e) {}
+  try { if (port) await port.close(); } catch (e) {}
+  port = null;
+  $("trangThai").textContent = "Đã ngắt kết nối";
+  $("btnKetNoi").disabled = false;
+  $("btnNgat").disabled = true;
+}
+
+function resetDinh() {
+  vmax = 0; soMau = 0; dsLog = [];
+  $("vmax").textContent = "-";
+  $("n").textContent = 0; $("log").textContent = "";
+}
+
+$("btnKetNoi").onclick = ketNoi;
+$("btnNgat").onclick = ngat;
+$("btnReset").onclick = resetDinh;
+</script>
+</body>
+</html>
